@@ -1,0 +1,23 @@
+{
+  "name": "serverless-api-projecte",
+  "version": "1.0.0",
+  "description": "API Serverless amb AWS Lambda + API Gateway + DynamoDB",
+  "main": "src/handler.js",
+  "scripts": {
+    "start": "serverless offline",
+    "deploy": "serverless deploy",
+    "deploy:prod": "serverless deploy --stage prod",
+    "remove": "serverless remove",
+    "logs:login": "serverless logs -f login --tail",
+    "logs:users": "serverless logs -f users --tail"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "serverless": "^3.0.0",
+    "serverless-offline": "^12.0.4"
+  }
+}

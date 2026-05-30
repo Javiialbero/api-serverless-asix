@@ -1,0 +1,60 @@
+service: serverless-api-projecte
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  # Reutilitzem el rol preexistent d'AWS Academy amb tots els permisos necessaris:
+  role: arn:aws:iam::000362026779:role/LabRole
+  environment:
+    DYNAMODB_TABLE: ${self:service}-users-${self:provider.stage}
+    JWT_SECRET: ${env:JWT_SECRET, 'secret-local-dev'}
+
+functions:
+  login:
+    handler: src/handler.login
+    description: Endpoint d'autenticació simulada
+    events:
+      - httpApi:
+          path: /login
+          method: post
+
+  users:
+    handler: src/handler.users
+    description: Recuperació de llista d'usuaris de DynamoDB
+    events:
+      - httpApi:
+          path: /users
+          method: get
+
+  health:
+    handler: src/handler.health
+    description: Endpoint de salut per verificar el desplegament
+    events:
+      - httpApi:
+          path: /health
+          method: get
+
+resources:
+  Resources:
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.DYNAMODB_TABLE}
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+plugins:
+  - serverless-offline
+
+custom:
+  serverless-offline:
+    httpPort: 3000

@@ -1,0 +1,76 @@
+name: Deploy Serverless App
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  # ── 1. Validació i tests ───────────────────────────────────────────────────
+  validate:
+    name: Valida i compila
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codi
+        uses: actions/checkout@v3
+
+      - name: Configura Node.js 18
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Instal·la dependències
+        run: npm ci
+
+      - name: Valida serverless.yml (print)
+        run: npx serverless print
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  # ── 2. Desplegament a AWS (només quan es fa push a main) ──────────────────
+  deploy:
+    name: Desplega a AWS
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout del codi
+        uses: actions/checkout@v3
+
+      - name: Configura Node.js 18
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Instal·la dependències
+        run: npm ci
+
+      - name: Desplega amb Serverless Framework
+        uses: serverless/github-action@v3.2
+        with:
+          args: deploy --stage dev --verbose
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+
+      - name: Comprova el endpoint /health
+        run: |
+          echo "Esperant que l'API estigui disponible..."
+          sleep 10
+          # Recupera la URL de l'API des de la sortida de serverless info
+          API_URL=$(npx serverless info --stage dev 2>/dev/null | grep "HttpApiUrl" | awk '{print $2}')
+          echo "API URL: $API_URL"
+          if [ -n "$API_URL" ]; then
+            curl -f "${API_URL}health" && echo "✅ Health check OK"
+          fi
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
