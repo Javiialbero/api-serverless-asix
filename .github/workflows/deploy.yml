@@ -9,7 +9,6 @@ on:
       - main
 
 jobs:
-  # ── 1. Validació i tests ───────────────────────────────────────────────────
   validate:
     name: Valida i compila
     runs-on: ubuntu-latest
@@ -31,8 +30,8 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
 
-  # ── 2. Desplegament a AWS (només quan es fa push a main) ──────────────────
   deploy:
     name: Desplega a AWS
     runs-on: ubuntu-latest
@@ -59,13 +58,13 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
 
       - name: Comprova el endpoint /health
         run: |
           echo "Esperant que l'API estigui disponible..."
           sleep 10
-          # Recupera la URL de l'API des de la sortida de serverless info
           API_URL=$(npx serverless info --stage dev 2>/dev/null | grep "HttpApiUrl" | awk '{print $2}')
           echo "API URL: $API_URL"
           if [ -n "$API_URL" ]; then
@@ -74,3 +73,4 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
